@@ -1,0 +1,12 @@
+{
+  "id": "example-shopify",
+  "name": "Example Shopify store",
+  "origin": "https://example-store.com",
+  "basePath": "",
+  "currency": "CAD",
+  "strategy": "shopify",
+  "enabled": false,
+  "delayMs": 2000,
+  "maxProductPages": 3,
+  "note": "Template. Any Shopify storefront publishes /products.json — check that the URL loads in a browser, confirm robots.txt allows it, then set enabled to true. This is one request per 250 products, which is far gentler than crawling category pages."
+}

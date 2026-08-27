@@ -1,0 +1,12 @@
+{
+  "id": "demo-shop-a",
+  "name": "Maple Blank Co. (demo)",
+  "origin": "http://localhost:{API_PORT}",
+  "currency": "CAD",
+  "strategy": "shopify",
+  "basePath": "/demo-shop/a",
+  "enabled": true,
+  "delayMs": 250,
+  "maxProductPages": 2,
+  "note": "Local demo storefront that publishes a Shopify-style products.json feed."
+}

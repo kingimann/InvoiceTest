@@ -1,0 +1,20 @@
+{
+  "id": "demo-shop-b",
+  "name": "Northern Threads (demo)",
+  "origin": "http://localhost:{API_PORT}",
+  "currency": "CAD",
+  "strategy": "pages",
+  "enabled": true,
+  "delayMs": 250,
+  "maxProductPages": 8,
+  "search": {
+    "url": "http://localhost:{API_PORT}/demo-shop/b/search?q={query}",
+    "resultLinks": "a.product-link"
+  },
+  "product": {
+    "name": "h1",
+    "price": ".price",
+    "size": ".variant"
+  },
+  "note": "Local demo storefront with schema.org JSON-LD on each product page."
+}
