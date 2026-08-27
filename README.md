@@ -1,5 +1,7 @@
 # Ledgerline
 
+[![CI](https://github.com/kingimann/InvoiceTest/actions/workflows/ci.yml/badge.svg)](https://github.com/kingimann/InvoiceTest/actions/workflows/ci.yml)
+
 Small-business accounting — invoicing, payments, expenses, double-entry reports —
 with **live distributor pricing** wired into the price list, built in React + TypeScript.
 
@@ -19,10 +21,11 @@ shows up on the dashboard instead of at year-end.
 
 ## Try it without installing anything
 
-A single-file build of the whole app is published as a hosted demo — every page,
-the accounting engine, the supplier feed and the comparison matcher, with an in-browser
-stand-in for the server. Nothing is fetched from a real supplier or website, and your
-edits stay in your own browser.
+**https://kingimann.github.io/InvoiceTest/** — published from `main` on every push.
+
+It's a single-file build of the whole app: every page, the accounting engine, the supplier
+feed and the comparison matcher, with an in-browser stand-in for the server. Nothing is
+fetched from a real supplier or website, and your edits stay in your own browser.
 
 ## Quick start
 
@@ -201,6 +204,50 @@ src/
                 supplier pricing, compare, expenses, vendors, reports, settings
   components/   layout, shared UI primitives
 ```
+
+## Deploying
+
+### The demo, on GitHub Pages
+
+`.github/workflows/pages.yml` builds the standalone page and publishes it on every push to
+`main`. The workflow turns Pages on itself the first time it runs, so there is no settings
+toggle to find. It needs no secrets, because there is nothing to authenticate against.
+
+Pages is static hosting, which caps what can live there:
+
+- **No supplier API.** There is no server to hold the credentials — and you would not want
+  one on a static site anyway, since anything the page can read is in the bundle for
+  everyone to read too.
+- **No price comparison against real sites.** A browser cannot fetch another origin, and
+  the crawler's whole job — robots.txt, per-host pacing, conditional requests — is
+  server-side work.
+
+So the Pages build is the demo, and it says so on every screen. Anything real needs the
+Node process.
+
+### The real thing, on a Node host
+
+```bash
+npm ci
+npm run build
+API_PORT=8080 SS_ACCOUNT_NUMBER=… SS_API_KEY=… npm start
+```
+
+One process serves the SPA and the API. It's a plain Express app with no database, so any
+host that runs Node works — Render, Railway, Fly, a container, a VPS. Set the supplier
+credentials as environment variables on the host; they stay server-side and never reach
+the browser.
+
+Two things to keep in mind wherever it lands: the book lives in each visitor's
+`localStorage`, so "deploying" it does not give you shared or durable data, and there is no
+authentication in front of it yet. Both are on the limits list below.
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push and pull request: typecheck, both builds, and
+the full smoke test — supplier lookup, batch quoting, the SSE feed, robots.txt enforcement,
+cross-site comparison. It uploads the demo build as a downloadable artifact on every run,
+so you can grab a single HTML file from any commit without building it yourself.
 
 ## Known limits
 

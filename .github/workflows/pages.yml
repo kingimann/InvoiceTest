@@ -1,0 +1,57 @@
+name: Deploy demo to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deploys at once; let a newer commit finish rather than queueing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `enablement: true` turns Pages on the first time this runs, so there is
+      # no settings toggle to remember.
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The published site is the standalone build: one self-contained page with
+      # an in-browser stand-in for the API. Pages is static hosting, so the real
+      # supplier proxy — and anything that fetches another site — cannot run
+      # there. That needs a Node host; see the README.
+      - name: Build the demo
+        run: npm run build:standalone
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-standalone
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
