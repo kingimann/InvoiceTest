@@ -1,4 +1,13 @@
-import type { PriceChange, SupplierProduct, SupplierStatus, SupplierStyle } from './types'
+import type {
+  ComparisonGroup,
+  ComparisonNote,
+  CrawlerStatus,
+  PriceChange,
+  SourceStatus,
+  SupplierProduct,
+  SupplierStatus,
+  SupplierStyle,
+} from './types'
 
 /**
  * Client for the supplier proxy. Credentials never reach the browser — the
@@ -102,6 +111,26 @@ export const quoteSkus = (supplierId: string, skus: string[]): Promise<QuoteResu
     method: 'POST',
     body: JSON.stringify({ skus }),
   })
+
+export interface SourceListResult {
+  sources: SourceStatus[]
+  problems: string[]
+  crawler: CrawlerStatus
+}
+
+export interface CompareResult {
+  query: string
+  groups: ComparisonGroup[]
+  offerCount: number
+  sourcesQueried: SourceStatus[]
+  notes: ComparisonNote[]
+  crawler: CrawlerStatus
+}
+
+export const listSources = (): Promise<SourceListResult> => request('/sources')
+
+export const comparePrices = (query: string, force = false): Promise<CompareResult> =>
+  request(`/compare?q=${encodeURIComponent(query)}${force ? '&force=1' : ''}`)
 
 export interface PriceStreamHandlers {
   onOpen?: (info: { mode: string; currency: string; intervalSeconds: number }) => void

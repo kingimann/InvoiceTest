@@ -1,0 +1,26 @@
+{
+  "id": "example-pages",
+  "name": "Example catalogue site",
+  "origin": "https://example-supplier.com",
+  "currency": "CAD",
+  "strategy": "pages",
+  "enabled": false,
+  "delayMs": 3000,
+  "maxProductPages": 6,
+  "search": {
+    "url": "https://example-supplier.com/search?q={query}",
+    "resultLinks": "a.product-card__link"
+  },
+  "product": {
+    "container": "",
+    "name": "h1.product-title",
+    "price": ".price--current",
+    "sku": "[data-sku]",
+    "brand": ".product-brand",
+    "color": ".swatch--selected",
+    "size": ".size--selected",
+    "stock": ".availability",
+    "image": ".product-gallery img"
+  },
+  "note": "Template. The selectors below are only a fallback: if the product page carries schema.org JSON-LD or microdata (most do), that is read first and the selectors are never used. Keep maxProductPages small — each one is a request against someone else's server."
+}

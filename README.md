@@ -122,6 +122,8 @@ feed, the item links and the quote builder all work off the normalised shape.
 | `GET` | `/api/suppliers/:id/products?style=&skus=&force=1` | variant pricing + inventory |
 | `POST` | `/api/suppliers/:id/quote` | `{ skus: [] }` → fresh costs, cache bypassed |
 | `GET` | `/api/suppliers/:id/watch?skus=` | SSE feed; pushes only when a cost moves |
+| `GET` | `/api/sources` | configured comparison sites + crawler state |
+| `GET` | `/api/compare?q=&force=1` | fan-out search across every site, grouped into matches |
 
 ## Layout
 
@@ -130,15 +132,23 @@ server/
   index.js                 Express API + static host for the built SPA
   cache.js                 TTL cache with stale-while-revalidate
   rate-limit.js            outbound request budget (60/min supplier cap)
+  demo-shop.js             two local storefronts to test comparison against
   suppliers/
     index.js               adapter registry
     ssactivewear.js        S&S adapter — auth, field mapping, fallbacks
     demo-catalog.js        offline catalogue with drifting prices
+  scrape/
+    fetcher.js             robots.txt, per-host queue, conditional GETs
+    extract.js             shopify / JSON-LD / microdata / selector strategies
+    websource.js           one configured site, wrapped
+    compare.js             cross-site product matching
+    sources.js             loads server/sources/*.json
+  sources/                 one JSON file per site — 2 demo shops, 2 templates
 src/
   lib/          types, money, dates, chart of accounts, invoice math, ledger, API client
   store/        AppStore (book + persistence), PriceFeed (SSE, cost sync)
   pages/        dashboard, invoices, editor, document view, customers, items,
-                supplier pricing, expenses, vendors, reports, settings
+                supplier pricing, compare, expenses, vendors, reports, settings
   components/   layout, shared UI primitives
 ```
 
@@ -156,3 +166,89 @@ Worth being explicit about, since this is a real accounting surface:
   average, and quantities on hand are not tracked per item.
 - **Not a substitute for filing advice.** The tax handling is a single rate with an input
   credit — fine for HST/GST-style regimes, not for multi-jurisdiction US sales tax.
+
+## Comparing prices without an API key
+
+Most suppliers never issue API keys. The **Compare prices** page searches every configured
+website at once and shows who is cheapest, alongside your real wholesale cost where an
+API-backed supplier is connected.
+
+### Pick the highest rung you can reach
+
+Reaching for a scraper first is the common mistake. In rough order of how reliable and how
+welcome each approach is:
+
+1. **A data feed or price file.** Most distributors publish CSV/EDI price lists to account
+   holders, and many publish a public product feed. Structured, sanctioned, and it doesn't
+   break when someone edits a template.
+2. **The store's own JSON.** Every Shopify storefront serves `/products.json` — the whole
+   catalogue, paginated, with SKUs, variants and prices. One request replaces a hundred
+   page fetches. That's the `shopify` strategy.
+3. **schema.org markup.** Most product pages embed a JSON-LD `Product`/`Offer` block so
+   search engines can read the price. It is published *for machines*, and it survives
+   redesigns that shatter CSS selectors. This is what the `pages` strategy reads first.
+4. **Microdata** (`itemprop="price"`) — the same idea, older syntax. Read second.
+5. **Hand-written CSS selectors.** Last resort. Brittle, and someone has to fix them every
+   time the site changes. Configured per source, used only when 3 and 4 find nothing.
+
+A headless browser sits below all of these. It's slow, heavy, and rarely needed — if a
+price is genuinely only in client-side JavaScript, the JSON the page fetches is usually a
+better target than the pixels it paints.
+
+### Adding a site
+
+Drop a JSON file in `server/sources/`. No code, no redeploy — `server/sources/` ships with
+two working demo storefronts and two annotated templates to copy.
+
+```jsonc
+{
+  "id": "northern-threads",
+  "name": "Northern Threads",
+  "origin": "https://northernthreads.example",
+  "strategy": "pages",          // or "shopify"
+  "enabled": true,
+  "delayMs": 3000,              // minimum gap between requests to this host
+  "maxProductPages": 6,         // hard cap on product pages per search
+  "search": {
+    "url": "https://northernthreads.example/search?q={query}",
+    "resultLinks": "a.product-card__link"
+  },
+  "product": {                  // only used if JSON-LD and microdata find nothing
+    "name": "h1.product-title",
+    "price": ".price--current",
+    "sku": "[data-sku]"
+  }
+}
+```
+
+Try it before you trust it: run a comparison and read the **What each site said** panel. It
+prints every blocked, empty or malformed lookup verbatim instead of quietly returning
+fewer rows.
+
+### How the crawler behaves
+
+This is someone else's server, and the app is built to act like it knows that:
+
+- **robots.txt is fetched per host and obeyed.** A disallowed path is never requested — the
+  UI tells you it was blocked. A declared `Crawl-delay` overrides your config when it's slower.
+- **One request at a time per host**, spaced by the source's `delayMs` (2s by default).
+- **Everything is cached**, and re-checks revalidate with `If-None-Match` /
+  `If-Modified-Since`, so an unchanged page costs a 304 rather than a download.
+- **It identifies itself** as `LedgerlineBot/0.1` rather than impersonating a browser.
+- **401, 403 and 429 stop the host for ten minutes.** A site that doesn't want automated
+  traffic has given its answer; there is no proxy rotation, no CAPTCHA solving and no
+  fingerprint spoofing here, and adding them would be the point at which this stops being
+  price research.
+- **Login walls are detected and reported, not defeated.** If a site puts pricing behind an
+  account (S&S does, and so do most apparel distributors), scraping the storefront gets you
+  nothing the API wouldn't — that's a signal to get an account, not to work around one.
+
+Two things worth keeping in mind about the numbers themselves. A scraped price is a
+**public shelf price**, not your wholesale cost — the UI labels the two differently and
+never averages them together. And cross-site product matching is a **heuristic**: brand
+plus manufacturer style code, narrowed by colour and size, with a confidence badge on every
+row. Follow the link before you act on a number.
+
+Finally, check the site's terms. Respecting robots.txt is not the same thing as having
+permission, and the answer differs by site and by jurisdiction. The tooling here is
+deliberately polite, but the decision to point it at a given site is yours.

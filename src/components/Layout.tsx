@@ -29,6 +29,7 @@ const NAV: Array<{ label: string; links: NavLinkDef[] }> = [
     label: 'Purchasing',
     links: [
       { to: '/supplier-pricing', icon: '⟳', text: 'Supplier pricing' },
+      { to: '/compare', icon: '⇄', text: 'Compare prices' },
       { to: '/expenses', icon: '▣', text: 'Expenses' },
       { to: '/vendors', icon: '⌂', text: 'Vendors' },
     ],

@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import Compare from './pages/Compare'
 import Customers from './pages/Customers'
 import Dashboard from './pages/Dashboard'
 import Expenses from './pages/Expenses'
@@ -29,6 +30,7 @@ export default function App() {
               <Route path="customers" element={<Customers />} />
               <Route path="items" element={<Items />} />
               <Route path="supplier-pricing" element={<SupplierPricing />} />
+              <Route path="compare" element={<Compare />} />
               <Route path="expenses" element={<Expenses />} />
               <Route path="vendors" element={<Vendors />} />
               <Route path="reports" element={<Reports />} />

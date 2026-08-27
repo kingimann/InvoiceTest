@@ -230,6 +230,58 @@ export interface SupplierProduct {
   image: string | null
 }
 
+/* ---------- Price comparison across public websites ---------- */
+
+export interface SourceStatus {
+  id: string
+  name: string
+  origin: string
+  currency: string
+  strategy: 'shopify' | 'pages'
+  enabled: boolean
+  mode: 'scrape'
+  priceKind: 'list'
+  file: string
+}
+
+export interface CrawlerStatus {
+  userAgent: string
+  cachedPages: number
+  hostsSeen: number
+  blockedHosts: Array<{ host: string; reason: string }>
+}
+
+export interface ComparisonOffer {
+  sourceId: string
+  sourceName: string
+  price: number
+  currency: string
+  /** 'account' is a real wholesale cost via an API; 'list' is a public shelf price. */
+  priceKind: 'account' | 'list'
+  sku: string
+  url: string
+  inStock: boolean | null
+  fetchedAt: number
+}
+
+export interface ComparisonGroup {
+  key: string
+  label: string
+  /** How the matcher tied these offers together. */
+  confidence: 'high' | 'medium' | 'low'
+  offers: ComparisonOffer[]
+  cheapest: ComparisonOffer | null
+  spread: number
+  accountCost: ComparisonOffer | null
+  sourceCount: number
+}
+
+export interface ComparisonNote {
+  source: string
+  level: 'info' | 'warn' | 'error'
+  message: string
+}
+
 export interface PriceChange {
   sku: string
   previousCost: number | null

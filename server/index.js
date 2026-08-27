@@ -4,11 +4,19 @@ import { fileURLToPath } from 'node:url'
 import cors from 'cors'
 import express from 'express'
 import { createSupplierRegistry } from './suppliers/index.js'
+import { demoRobotsTxt, demoShopRouter } from './demo-shop.js'
+import { buildComparison } from './scrape/compare.js'
+import { loadSources } from './scrape/sources.js'
+import { createWebSources } from './scrape/websource.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 const port = Number(process.env.API_PORT ?? 8787)
 const suppliers = createSupplierRegistry(process.env)
+const { sources: sourceConfigs, problems: sourceProblems } = loadSources(undefined, {
+  API_PORT: port,
+})
+const { sources: webSources, fetcher } = createWebSources(sourceConfigs)
 
 app.use(cors())
 app.use(express.json({ limit: '1mb' }))
@@ -31,6 +39,12 @@ const splitList = (value) =>
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
+
+// The bundled demo storefronts, plus the robots.txt they declare.
+app.use('/demo-shop', demoShopRouter())
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain').send(demoRobotsTxt())
+})
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, uptimeSeconds: Math.round(process.uptime()) })
@@ -204,6 +218,113 @@ app.get(
   }),
 )
 
+/** Which websites are configured for comparison, and how they're read. */
+app.get('/api/sources', (_req, res) => {
+  res.json({
+    sources: webSources.map((source) => source.status()),
+    problems: sourceProblems,
+    crawler: fetcher.status(),
+  })
+})
+
+/**
+ * Fan a search out across every configured website plus any credentialed
+ * supplier adapter, then fold the results into comparable groups.
+ *
+ * Sites are queried concurrently, but the fetcher still serialises per host, so
+ * no single site sees more than one request at a time.
+ */
+app.get(
+  '/api/compare',
+  asyncRoute(async (req, res) => {
+    const query = String(req.query.q ?? '').trim()
+    if (!query) {
+      res.status(400).json({ error: 'Pass ?q= to compare' })
+      return
+    }
+    const force = req.query.force === '1'
+    const only = splitList(req.query.sources)
+
+    const chosen = only.length
+      ? webSources.filter((source) => only.includes(source.id))
+      : webSources.filter((source) => source.config.enabled)
+
+    const notes = []
+    const rows = []
+
+    const scraped = await Promise.allSettled(
+      chosen.map(async (source) => ({ source, result: await source.search(query, { force }) })),
+    )
+    for (const [index, outcome] of scraped.entries()) {
+      const source = chosen[index]
+      if (outcome.status === 'fulfilled') {
+        rows.push(...outcome.value.result.rows)
+        for (const note of outcome.value.result.notes ?? []) {
+          notes.push({ source: source.id, level: 'info', message: note })
+        }
+        if (!outcome.value.result.rows.length) {
+          notes.push({
+            source: source.id,
+            level: 'warn',
+            message: `${source.config.name} returned no priced products for "${query}".`,
+          })
+        }
+      } else {
+        notes.push({
+          source: source.id,
+          level: 'error',
+          message: outcome.reason?.message ?? 'Lookup failed.',
+        })
+      }
+    }
+
+    // A credentialed supplier contributes your actual cost — the number the
+    // public prices are worth comparing against.
+    if (req.query.includeSupplier !== '0') {
+      for (const adapter of suppliers.all()) {
+        try {
+          const { styles } = await adapter.searchStyles(query)
+          const style = styles[0]
+          if (!style) continue
+          const { products } = await adapter.fetchProducts({
+            styleId: style.styleId ?? style.styleName,
+          })
+          for (const product of products) {
+            rows.push({
+              sourceId: adapter.id,
+              sourceName: `${adapter.name}${adapter.live ? '' : ' (demo)'}`,
+              sku: product.sku,
+              brand: product.brand,
+              styleName: product.styleName,
+              title: product.title,
+              color: product.color,
+              size: product.size,
+              price: product.cost,
+              currency: adapter.currency,
+              priceKind: 'account',
+              inStock: product.qty > 0,
+              url: '',
+              image: product.image,
+              fetchedAt: Date.now(),
+            })
+          }
+        } catch (err) {
+          notes.push({ source: adapter.id, level: 'error', message: err.message })
+        }
+      }
+    }
+
+    res.json({
+      query,
+      groups: buildComparison(rows),
+      offerCount: rows.length,
+      sourcesQueried: chosen.map((source) => source.status()),
+      notes,
+      crawler: fetcher.status(),
+    })
+  }),
+)
+
 // Serve the built SPA when it exists, so `npm run build && npm start` is a
 // single self-contained deployment.
 const distDir = path.join(__dirname, '..', 'dist')
@@ -226,4 +347,10 @@ app.listen(port, () => {
     .map((s) => `${s.name}: ${s.mode}`)
     .join(', ')
   console.log(`[api] listening on http://localhost:${port}  (${modes})`)
+  console.log(
+    `[api] ${webSources.length} comparison source(s): ${
+      webSources.map((s) => s.id).join(', ') || 'none configured'
+    }`,
+  )
+  for (const problem of sourceProblems) console.warn(`[api] source config problem — ${problem}`)
 })
