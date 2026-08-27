@@ -144,6 +144,13 @@ export default function Layout() {
       </aside>
 
       <div className="main">
+        {import.meta.env.VITE_STANDALONE && (
+          <div className="demo-strip no-print">
+            <strong>Hosted demo.</strong> Everything here is a bundled sample — no supplier API
+            and no website is contacted. Your edits stay in this browser. Run it locally to
+            connect real ones.
+          </div>
+        )}
         <header className="topbar no-print">
           <strong>{state.settings.company.name}</strong>
           <span className="crumb">/ {crumb}</span>

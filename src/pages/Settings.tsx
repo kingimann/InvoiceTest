@@ -22,8 +22,25 @@ export default function Settings() {
   const settings = state.settings
   const company = settings.company
 
-  const exportBook = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
+  // The hosted demo runs in a sandbox that can't save files, so there the same
+  // button puts the book on the clipboard instead of handing over a download.
+  const canDownload = !import.meta.env.VITE_STANDALONE
+
+  const exportBook = async () => {
+    setError(null)
+    const json = JSON.stringify(state, null, 2)
+
+    if (!canDownload) {
+      try {
+        await navigator.clipboard.writeText(json)
+        setNotice('Book copied to the clipboard as JSON — paste it into a file to keep it.')
+      } catch {
+        setError('This browser blocked clipboard access. Run the app locally to export a file.')
+      }
+      return
+    }
+
+    const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -292,10 +309,18 @@ export default function Settings() {
         </div>
       </Card>
 
-      <Card title="Your data" subtitle="Everything is stored in this browser. Export before you clear it." bodyClass="tight">
+      <Card
+        title="Your data"
+        subtitle={
+          canDownload
+            ? 'Everything is stored in this browser. Export before you clear it.'
+            : 'Everything is stored in this browser. The hosted demo cannot save files, so export copies to the clipboard.'
+        }
+        bodyClass="tight"
+      >
         <div className="toolbar" style={{ padding: '12px 0' }}>
-          <button type="button" className="btn" onClick={exportBook}>
-            Export book (JSON)
+          <button type="button" className="btn" onClick={() => void exportBook()}>
+            {canDownload ? 'Export book (JSON)' : 'Copy book as JSON'}
           </button>
           <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
             Import book

@@ -1,6 +1,6 @@
 import { TtlCache } from '../cache.js'
 import { RequestBudget } from '../rate-limit.js'
-import { demoProducts, demoStyles } from './demo-catalog.js'
+import { demoProducts, demoStyles } from '../../shared/demo-catalog.js'
 
 const API_BASE = 'https://api.ssactivewear.com/v2'
 

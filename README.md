@@ -17,19 +17,69 @@ shows up on the dashboard instead of at year-end.
 └───────────────────────┘  SSE   └──────────────────────────┘        └──────────────────┘
 ```
 
+## Try it without installing anything
+
+A single-file build of the whole app is published as a hosted demo — every page,
+the accounting engine, the supplier feed and the comparison matcher, with an in-browser
+stand-in for the server. Nothing is fetched from a real supplier or website, and your
+edits stay in your own browser.
+
 ## Quick start
 
 ```bash
 npm install
-cp .env.example .env      # optional — runs on a demo catalogue without it
+npm run demo              # builds, then serves everything on http://localhost:8787
+```
+
+That's the whole thing on one port — no `.env` needed, running on the bundled demo
+catalogue. For live-reload development:
+
+```bash
 npm run dev               # API on :8787, app on http://localhost:5173
 ```
 
-`npm run dev` starts both halves. For a single-process deployment:
+### Check your environment
 
 ```bash
-npm run build && npm start   # server serves the built SPA on :8787
+npm run smoke
 ```
+
+Boots the server on a spare port and exercises every route — supplier lookup, batch
+quoting, the SSE price feed, robots.txt enforcement, cross-site comparison — then prints
+what passed. Run it after cloning so you know whether a problem is the app or the setup.
+
+```
+Supplier proxy
+  ✓ health
+  ✓ supplier registry — S&S Activewear in demo mode
+  ✓ batch quote — quoted B007600001 at 3.41, flagged 1 missing
+  ✓ live price stream (SSE) — received opening frame
+Price comparison
+  ✓ crawler refuses a disallowed path — robots.txt disallows /demo-shop/b/private/x
+  ✓ cross-site comparison — 24 products, 24 seen at 2+ sources
+```
+
+### What to click first
+
+1. **Supplier pricing** — search `gildan`, open a style, watch costs and per-warehouse
+   stock load. Set a markup, **Add to list** to put a SKU on your price list, or
+   **Add to quote** on a few and **Create invoice**.
+2. **Compare prices** — search `SS4500`. Your wholesale cost appears beside two demo
+   storefronts' public prices, matched across differently-worded product names.
+3. **Invoices** — open one, **Record payment**, then **Print / PDF**.
+4. **Reports** — Profit & loss, then Balance sheet. It balances; the journal shows every
+   posting the documents generated.
+5. **Settings** — Load sample book, or clear it and start from an empty ledger.
+
+### Build targets
+
+| Command | Output |
+| --- | --- |
+| `npm run dev` | Vite dev server + API, live reload |
+| `npm run build` | `dist/` — SPA that talks to the API over `/api` |
+| `npm start` | Serves `dist/` and the API from one Node process |
+| `npm run build:standalone` | `dist-standalone/ledgerline-demo.html` — one file, no server |
+| `npm run smoke` | End-to-end check of every route |
 
 With no credentials configured the supplier adapter serves a bundled demo catalogue
 (six real styles, ~180 SKUs, prices that drift on a slow wobble so the live plumbing is

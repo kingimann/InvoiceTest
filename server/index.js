@@ -5,7 +5,7 @@ import cors from 'cors'
 import express from 'express'
 import { createSupplierRegistry } from './suppliers/index.js'
 import { demoRobotsTxt, demoShopRouter } from './demo-shop.js'
-import { buildComparison } from './scrape/compare.js'
+import { buildComparison } from '../shared/compare.js'
 import { loadSources } from './scrape/sources.js'
 import { createWebSources } from './scrape/websource.js'
 

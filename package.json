@@ -12,7 +12,10 @@
     "preview": "vite preview",
     "start": "node server/index.js",
     "typecheck": "tsc -b --noEmit false --pretty",
-    "lint": "tsc -b"
+    "lint": "tsc -b",
+    "build:standalone": "vite build --mode standalone && node scripts/build-standalone.mjs",
+    "demo": "npm run build && npm start",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import Compare from './pages/Compare'
 import Customers from './pages/Customers'
@@ -15,11 +15,15 @@ import Vendors from './pages/Vendors'
 import { AppProvider } from './store/AppStore'
 import { PriceFeedProvider } from './store/PriceFeed'
 
+// The standalone build is a single file with no server to rewrite paths, so it
+// routes through the hash instead of real URLs.
+const Router = import.meta.env.VITE_STANDALONE ? HashRouter : BrowserRouter
+
 export default function App() {
   return (
     <AppProvider>
       <PriceFeedProvider>
-        <BrowserRouter>
+        <Router>
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
@@ -38,7 +42,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
-        </BrowserRouter>
+        </Router>
       </PriceFeedProvider>
     </AppProvider>
   )

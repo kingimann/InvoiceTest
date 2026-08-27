@@ -1,5 +1,6 @@
 import express from 'express'
-import { demoProducts, demoStyles } from './suppliers/demo-catalog.js'
+import { demoProducts, demoStyles } from '../shared/demo-catalog.js'
+import { SHOP_A, SHOP_B, shopPrice } from '../shared/demo-storefronts.js'
 
 /**
  * Two fake storefronts, served by this same process.
@@ -28,10 +29,10 @@ const escapeHtml = (value) =>
 export function demoShopRouter() {
   const router = express.Router()
 
-  // Shop A pays 2.35x cost, Shop B 2.15x — but B only stocks core sizes.
-  const priceA = (cost) => Number((cost * 2.35).toFixed(2))
-  const priceB = (cost) => Number((cost * 2.15).toFixed(2))
-  const B_SIZES = new Set(['S', 'M', 'L', 'XL'])
+  // Markups and size ranges are shared with the standalone build so both agree.
+  const priceA = (cost) => shopPrice(SHOP_A, cost)
+  const priceB = (cost) => shopPrice(SHOP_B, cost)
+  const B_SIZES = new Set(SHOP_B.sizes)
 
   /* ---- Shop A: Shopify-shaped JSON feed ---- */
   router.get('/a/products.json', (req, res) => {

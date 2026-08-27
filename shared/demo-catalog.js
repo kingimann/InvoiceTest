@@ -230,6 +230,7 @@ function buildProducts(style, region) {
   return products
 }
 
+/** @param {string} [query] */
 export function demoStyles(query) {
   const q = (query ?? '').trim().toLowerCase()
   const matches = q
@@ -254,7 +255,10 @@ export function demoStyles(query) {
   }))
 }
 
-export function demoProducts({ styleId, skus, region = 'CA' }) {
+/**
+ * @param {{ styleId?: string | number | null, skus?: string[], region?: string }} [options]
+ */
+export function demoProducts({ styleId, skus, region = 'CA' } = {}) {
   if (skus?.length) {
     const wanted = new Set(skus.map((s) => s.toUpperCase()))
     return STYLES.flatMap((style) => buildProducts(style, region)).filter((p) =>
